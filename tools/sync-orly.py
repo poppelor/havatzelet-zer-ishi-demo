@@ -167,6 +167,9 @@ def main():
         os.makedirs(os.path.join(OUT, "thumbs"), exist_ok=True)
         kept = []  # (sha, dhash, item)
         for d in rows:  # בסדר כרונולוגי; כפילות מאוחרת מחליפה את הקודמת
+            if not d["name"]:
+                skipped.append(("(בלי שם)", "שורה בלי שם זר"))
+                continue
             if "למחיקה" in d["name"]:
                 skipped.append((d["name"], "שורת בדיקה"))
                 continue
