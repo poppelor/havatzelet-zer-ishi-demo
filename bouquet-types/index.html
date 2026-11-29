@@ -148,6 +148,24 @@ footer.doc{margin:1.2rem 0 0;color:var(--muted);font-size:.78rem;text-align:cent
   a.thumb-link{cursor:default;}
 }
 @page{size:A4;margin:8mm 8mm 9mm;}
+/* הזרים של אורלי – הזרים של המשתלה עצמה */
+.type-page.orly{background:var(--sage-soft);border:2px solid var(--sage);border-radius:12px;padding:1rem .9rem .9rem;margin-top:1rem;}
+.own-tag{background:var(--forest);color:var(--cream);font-weight:800;font-size:.72rem;border-radius:999px;padding:.12rem .55rem;}
+.orly-add{font-weight:800;font-size:.85rem;color:var(--forest);text-decoration:none;border:1.5px solid var(--forest);border-radius:999px;padding:.2rem .7rem;}
+.orly-empty{text-align:center;padding:1.4rem .8rem 1.2rem;background:var(--paper);border:1.5px dashed var(--sage);border-radius:10px;}
+.orly-empty p{margin:.2rem 0;color:var(--body);}
+.orly-empty .big{font-family:Mikhmoret, Assistant, sans-serif;font-size:1.25rem;color:var(--forest);font-weight:700;}
+.orly-btn{display:inline-block;margin-top:.7rem;background:var(--forest);color:var(--cream);font-weight:800;text-decoration:none;border-radius:999px;padding:.55rem 1.3rem;font-size:1rem;}
+.orly-btn:hover{color:var(--cream);background:var(--plum);}
+.ocard .meta{padding:.4rem .5rem .55rem;}
+.oname{margin:0;color:var(--plum);font-weight:800;font-size:.9rem;line-height:1.25;}
+.osize{color:var(--muted);font-weight:700;font-size:.75rem;}
+.ocard .price{font-size:.85rem;margin-top:.1rem;}
+.olabel{margin:.35rem 0 0;color:var(--peach);font-weight:800;font-size:.7rem;}
+.ocomp{margin:0;white-space:pre-line;color:var(--body);font-size:.8rem;line-height:1.35;}
+.onotes{margin:.3rem 0 0;color:var(--muted);font-size:.75rem;}
+@media (max-width:720px){.ogrid.c4{grid-template-columns:repeat(2,1fr);}}
+@media print{.orly-add,.orly-btn{display:none;}}
 </style>
 </head>
 <body>
@@ -177,6 +195,9 @@ footer.doc{margin:1.2rem 0 0;color:var(--muted);font-size:.78rem;text-align:cent
   <nav class="toc">
     <h2>תוכן העניינים</h2>
     <ol>
+      <!-- ORLY:TOC -->
+      <li><a href="#orly">הזרים של אורלי · המשתלה</a><span class="n">בקרוב</span></li>
+      <!-- /ORLY:TOC -->
       <li><a href="#white">זר לבן</a><span class="n">9 · <span class="num" dir="ltr">135–250 ₪</span></span></li>
       <li><a href="#red-roses">ורדים אדומים</a><span class="n">11 · <span class="num" dir="ltr">176–1500 ₪</span></span></li>
       <li><a href="#pink-roses">ורדים ורודים</a><span class="n">4 · <span class="num" dir="ltr">170–1000 ₪</span></span></li>
@@ -196,6 +217,28 @@ footer.doc{margin:1.2rem 0 0;color:var(--muted);font-size:.78rem;text-align:cent
     </ol>
   </nav>
 </section>
+
+<!-- ORLY:START -->
+<section class="type-page orly" id="orly">
+  <header class="type-head">
+    <div class="brandline">
+      <img class="logo-s" src="assets/havatzelet-logo.svg" alt="">
+      <h2>הזרים של אורלי</h2>
+      <span class="own-tag">של המשתלה</span>
+    </div>
+    <p class="define">הזרים שאורלי מכינה במשתלת חבצלת ושבחרנו לקטלוג, עם ההרכב של כל זר. זה לא חלק מהשוואת המתחרים שבהמשך.</p>
+    <div class="meta-row">
+      <p class="prange"><span class="count">עדיין אין זרים</span></p>
+      <a class="orly-add" href="../selected-bouquets.html">+ הוספת זר נבחר</a>
+    </div>
+  </header>
+  <div class="orly-empty">
+    <p class="big">עדיין לא נוספו זרים נבחרים.</p>
+    <p>מצלמים כל זר שבחרנו, כותבים שם והרכב, והוא יופיע כאן.</p>
+    <a class="orly-btn" href="../selected-bouquets.html">להוספת הזרים הנבחרים</a>
+  </div>
+</section>
+<!-- ORLY:END -->
 
 <section class="type-page" id="white">
   <header class="type-head">

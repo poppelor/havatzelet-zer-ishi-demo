@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>הזרים הנבחרים של אורלי | משתלת חבצלת</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .wrap { padding-bottom: calc(40px + var(--safe-bottom)); }
+    .intro { margin: 2px 2px 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+    .bq { padding: 10px; }
+    .bq-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .bq-head h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--green-dark); }
+    .field { margin-top: 8px; }
+    .bq textarea.composition { min-height: 96px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .photo-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .photo-box { min-height: 44px; font-size: 15px; }
+    .bq .photo-preview { max-height: 260px; object-fit: contain; background: #f3ece3; }
+    .chips .chip { min-height: 36px; }
+    .status { margin: 8px 0 0; font-size: 14px; font-weight: 700; }
+    .status.ok { color: var(--green); }
+    .status.bad { color: var(--rose); }
+    .bq.sent { border-color: var(--green); background: var(--green-soft); }
+    .bq.sent input, .bq.sent textarea { background: #f6faf6; }
+    .add-another { width: 100%; min-height: 48px; border: 2px dashed var(--green); border-radius: 12px; background: #fff; color: var(--green-dark); font-weight: 800; font-size: 16px; margin-top: 4px; }
+    .catalog-link { display: block; text-align: center; margin-top: 12px; font-weight: 700; }
+    .submit { margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="form-view">
+    <header class="top">
+      <p class="nav-home"><a href="./">כל הטפסים</a></p>
+      <h1>הזרים הנבחרים של אורלי</h1>
+      <p class="subhead">הזרים של המשתלה שבחרנו לקטלוג</p>
+    </header>
+    <p class="intro">לכל זר: צילום, שם והרכב. מחיר וגודל לא חובה. אחרי ששולחים זר אחד, אפשר להוסיף את הבא.</p>
+
+    <div id="list"></div>
+    <button type="button" class="add-another" id="add">+ זר נוסף</button>
+
+    <div class="card compact" style="margin-top:10px">
+      <div class="meta">
+        <div>
+          <label class="label" for="date">תאריך</label>
+          <input id="date" type="date" required />
+        </div>
+        <div>
+          <div class="label" id="who-label">מי ממלאת</div>
+          <div class="who" role="group" aria-labelledby="who-label">
+            <button type="button" data-who="אורלי" aria-pressed="true">אורלי</button>
+            <button type="button" data-who="אור" aria-pressed="false">אור</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <a class="catalog-link" href="bouquet-types/#orly">לקטלוג הזרים</a>
+  </div>
+
+  <template id="bq-tpl">
+    <div class="card bq">
+      <div class="bq-head"><h2 class="bq-title">זר 1</h2></div>
+      <div class="photo-row">
+        <label class="photo-box">צילום הזר
+          <input class="f-photo" type="file" accept="image/*" />
+        </label>
+        <button type="button" class="remove-btn f-remove" style="display:none" aria-label="הסרת הצילום">×</button>
+      </div>
+      <img class="photo-preview f-preview" alt="תצוגה מקדימה" />
+      <div class="field">
+        <label class="label">שם הזר</label>
+        <input class="f-name" type="text" maxlength="80" placeholder="למשל: זר לבן עם אקליפטוס" />
+      </div>
+      <div class="field">
+        <label class="label">הרכב <span class="hint">פרחים, ירק ועטיפה. שורה לכל פריט</span></label>
+        <textarea class="composition f-comp" placeholder="5 ורדים לבנים&#10;3 ליזיאנטוס&#10;אקליפטוס&#10;עטיפת נייר קרם"></textarea>
+      </div>
+      <div class="field two">
+        <div>
+          <label class="label">מחיר <span class="hint">₪, לא חובה</span></label>
+          <input class="f-price" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="₪" />
+        </div>
+        <div>
+          <label class="label">גודל <span class="hint">לא חובה</span></label>
+          <div class="chips f-size">
+            <button type="button" class="chip" data-size="קטן" aria-pressed="false">קטן</button>
+            <button type="button" class="chip" data-size="בינוני" aria-pressed="false">בינוני</button>
+            <button type="button" class="chip" data-size="גדול" aria-pressed="false">גדול</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label">הערות <span class="hint">לא חובה</span></label>
+        <input class="f-notes" type="text" maxlength="200" />
+      </div>
+      <button type="button" class="submit f-send">שליחת הזר</button>
+      <p class="status f-status" role="status"></p>
+    </div>
+  </template>
+
+  <script src="app-common.js"></script>
+  <script>
+  (function () {
+    const H = Havatzelet;
+    const MARKER = "זרים נבחרים";
+    let who = "אורלי";
+    let count = 0;
+    document.getElementById("date").value = H.todayISO();
+    H.bindWho(function () { return who; }, function (v) { who = v; });
+
+    function oneLine(s) { return String(s || "").replace(/\s*\n\s*/g, " ").trim(); }
+
+    function buildNotes(d) {
+      // הסדר קבוע, כדי שהסקריפט בקופסה יוכל לקרוא את השורה. ההרכב תמיד אחרון.
+      return [
+        "[זר נבחר]",
+        "שם: " + oneLine(d.name),
+        "גודל: " + oneLine(d.size),
+        "מחיר: " + oneLine(d.price),
+        "מי: " + oneLine(d.who),
+        "הערות: " + oneLine(d.notes),
+        "הרכב:",
+        String(d.comp || "").trim()
+      ].join("\n");
+    }
+
+    function addBouquet() {
+      count += 1;
+      const node = document.getElementById("bq-tpl").content.firstElementChild.cloneNode(true);
+      node.querySelector(".bq-title").textContent = "זר " + count;
+      const st = { photo: { name: "", dataUrl: "" }, size: "", sent: false };
+      const q = function (c) { return node.querySelector(c); };
+      const input = q(".f-photo"), preview = q(".f-preview"), remove = q(".f-remove"), status = q(".f-status"), send = q(".f-send");
+
+      input.addEventListener("change", function () {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        status.textContent = "מכינה את הצילום…"; status.className = "status f-status";
+        H.compressImage(file, 1000, 0.8).then(function (res) {
+          st.photo = res;
+          status.textContent = res.dataUrl ? "" : "לא הצלחתי לקרוא את הצילום. אפשר לנסות שוב.";
+          if (!res.dataUrl) status.className = "status f-status bad";
+          if (res.dataUrl) { preview.src = res.dataUrl; preview.style.display = "block"; remove.style.display = "inline-block"; }
+        });
+      });
+      remove.addEventListener("click", function () {
+        st.photo = { name: "", dataUrl: "" }; input.value = "";
+        preview.src = ""; preview.style.display = "none"; remove.style.display = "none";
+      });
+      node.querySelectorAll(".f-size .chip").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const v = btn.getAttribute("data-size");
+          st.size = st.size === v ? "" : v;
+          node.querySelectorAll(".f-size .chip").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-size") === st.size ? "true" : "false");
+          });
+        });
+      });
+      const price = q(".f-price");
+      price.addEventListener("input", function () { price.value = price.value.replace(/[^0-9]/g, ""); });
+
+      send.addEventListener("click", function () {
+        const d = {
+          name: q(".f-name").value.trim(),
+          comp: q(".f-comp").value.trim(),
+          price: price.value.trim(),
+          size: st.size,
+          notes: q(".f-notes").value.trim(),
+          who: who
+        };
+        status.className = "status f-status bad";
+        if (!st.photo.dataUrl) { status.textContent = "צריך לצרף צילום של הזר."; return; }
+        if (!d.name) { status.textContent = "צריך לכתוב את שם הזר."; return; }
+        if (!d.comp) { status.textContent = "צריך לכתוב את ההרכב."; return; }
+        send.disabled = true; send.textContent = "שולחת…";
+        status.className = "status f-status"; status.textContent = "";
+        const payload = {
+          timestamp: new Date().toISOString(),
+          date: document.getElementById("date").value,
+          who: MARKER,
+          rose: 0, lisianthus: 0, greenery: 0,
+          wrapping: "", raw: 0, calculated: 0,
+          finalPrice: d.price ? Number(d.price) : 0,
+          notes: buildNotes(d),
+          photo: "orly-" + Date.now() + ".jpg",
+          photoDataUrl: st.photo.dataUrl
+        };
+        fetch(H.ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          if (!res.ok) throw new Error("bad status");
+          return res.json().catch(function () { return { ok: true }; });
+        }).then(function (r) {
+          if (r && r.ok === false) throw new Error(r.error || "not saved");
+          st.sent = true;
+          node.classList.add("sent");
+          node.querySelectorAll("input, textarea, .chip").forEach(function (el) { el.disabled = true; });
+          send.style.display = "none";
+          status.className = "status f-status ok";
+          status.textContent = "✓ הזר נשמר. אפשר להוסיף את הזר הבא.";
+        }).catch(function () {
+          send.disabled = false; send.textContent = "שליחת הזר";
+          status.className = "status f-status bad";
+          status.textContent = "השליחה לא הצליחה. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.";
+        });
+      });
+
+      document.getElementById("list").appendChild(node);
+      return node;
+    }
+
+    document.getElementById("add").addEventListener("click", function () {
+      const n = addBouquet();
+      n.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    addBouquet();
+  })();
+  </script>
+</body>
+</html>

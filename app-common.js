@@ -224,14 +224,14 @@
     window.scrollTo(0, 0);
   }
 
-  function compressImage(file) {
+  function compressImage(file, maxSide, quality) {
     return new Promise(function (resolve) {
       if (!file) { resolve({ name: "", dataUrl: "" }); return; }
       const reader = new FileReader();
       reader.onload = function () {
         const img = new Image();
         img.onload = function () {
-          const max = 1600;
+          const max = maxSide || 1600;
           let w = img.width, h = img.height;
           if (w > max || h > max) {
             const scale = max / Math.max(w, h);
@@ -242,7 +242,7 @@
           canvas.width = w;
           canvas.height = h;
           canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-          resolve({ name: file.name, dataUrl: canvas.toDataURL("image/jpeg", 0.7) });
+          resolve({ name: file.name, dataUrl: canvas.toDataURL("image/jpeg", quality || 0.7) });
         };
         img.onerror = function () { resolve({ name: file.name, dataUrl: "" }); };
         img.src = String(reader.result || "");
@@ -317,6 +317,7 @@
     showSuccess: showSuccess,
     backToForm: backToForm,
     bindPhoto: bindPhoto,
+    compressImage: compressImage,
     submit: submit
   };
 })(window);
