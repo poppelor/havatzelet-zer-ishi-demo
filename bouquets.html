@@ -39,9 +39,34 @@
     .lightbox .lb-close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: #222; font-size: 26px; line-height: 1; font-weight: 700; }
     .sec-title { font-size: 14px; font-weight: 800; margin: 10px 2px 4px; }
     .today-line { margin: 2px 2px 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+
+    /* טקסט גדול ב-30% — רק בעמוד הזה */
+    .bq-big .nav-home a { font-size: 15.6px; }
+    .bq-big h1 { font-size: 20.8px; }
+    .bq-big .subhead { font-size: 14.3px; }
+    .bq-big .today-line { font-size: 15.6px; }
+    .bq-big .bq-item { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 8px 10px; }
+    .bq-big .bq-name { font-size: 18.2px; }
+    .bq-big .bq-sub { font-size: 14.3px; }
+    .bq-big .thumb-btn { width: 54px; height: 68px; }
+    .bq-big .bq-sizes { justify-content: flex-start; gap: 12px; }
+    .bq-big .bq-size .sl { font-size: 14.3px; }
+    .bq-big .bq-size .sp { font-size: 13px; }
+    .bq-big .qstep button { width: 54px; height: 54px; font-size: 33.8px; }
+    .bq-big .qstep .qv { min-width: 36px; font-size: 22.1px; }
+    .bq-big .qstep .qv.on { font-size: 28.6px; padding: 4px 0; }
+    .bq-big .sticker { font-size: 23.4px; }
+    .bq-big .submit { font-size: 22.1px; min-height: 54px; }
+    .bq-big .error { font-size: 18.2px; }
+    .bq-big .success h1 { font-size: 23.4px; }
+    .bq-big .summary li { font-size: 18.2px; }
+    .bq-big .note-limit { font-size: 16.9px; }
+    .bq-big .again, .bq-big .home-btn { font-size: 20.8px; }
+    .bq-big .lightbox .lb-name { font-size: 20.8px; }
+    .bq-big .lightbox .lb-close { font-size: 33.8px; width: 50px; height: 50px; }
   </style>
 </head>
-<body>
+<body class="bq-big">
   <div class="wrap" id="form-view">
     <header class="top">
       <p class="nav-home"><a href="./">כל הטפסים</a></p>
