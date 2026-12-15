@@ -12,17 +12,23 @@
   <style>
     .wrap { padding-bottom: calc(150px + var(--safe-bottom)); }
     .bq-list { width: 100%; }
-    .bq-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    .bq-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 6px; border-bottom: 1px solid var(--line); }
     .bq-item:last-child { border-bottom: 0; }
     .bq-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .bq-text { min-width: 0; }
     .bq-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
     .bq-sub { font-size: 11px; color: var(--muted); line-height: 1.2; margin-top: 1px; }
-    .bq-sizes { display: flex; gap: 8px; align-items: flex-end; }
-    .bq-size { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; }
+    .bq-sizes { display: flex; gap: 6px; align-items: flex-end; }
+    .bq-size { display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .bq-size .sl { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.1; white-space: nowrap; }
     .bq-size .sp { font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1.1; }
-    .bq-size .qty-in { width: 56px; }
+    .qstep { display: flex; align-items: center; direction: rtl; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+    .qstep button { width: 44px; height: 46px; border: 0; background: #fff; color: var(--green); font-size: 26px; font-weight: 800; line-height: 1; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .qstep button:active:not(:disabled) { background: var(--green-soft); }
+    .qstep button:disabled { color: #c9c2b6; }
+    .qstep .qv { min-width: 26px; text-align: center; font-size: 17px; font-weight: 700; color: #b3ab9e; user-select: none; }
+    .qstep.has-value { border-color: var(--green); }
+    .qstep .qv.on { min-width: 26px; font-size: 22px; font-weight: 900; color: #fff; background: var(--green); border-radius: 8px; padding: 3px 0; }
     .thumb-btn { flex: 0 0 auto; width: 46px; height: 58px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #f3ece3; cursor: zoom-in; }
     .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .thumb-btn.placeholder { background: #ece7de; cursor: default; }
@@ -108,6 +114,48 @@
         document.getElementById("today-line").textContent = "היום: " + parts[2] + "." + parts[1] + "." + parts[0];
       })();
 
+      // כפתורי − / + : כמות בין 0 ל-9, בלי מקלדת.
+      const MAX_QTY = 9;
+      function makeQtyStepper(k, label) {
+        const box = document.createElement("div");
+        box.className = "qstep";
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", label);
+        const minus = document.createElement("button");
+        minus.type = "button";
+        minus.className = "qminus";
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", "הפחתה: " + label);
+        const val = document.createElement("span");
+        val.className = "qv";
+        val.setAttribute("aria-live", "polite");
+        const plus = document.createElement("button");
+        plus.type = "button";
+        plus.className = "qplus";
+        plus.textContent = "+";
+        plus.setAttribute("aria-label", "הוספה: " + label);
+        function paint() {
+          const v = qty[k] || 0;
+          val.textContent = String(v);
+          val.classList.toggle("on", v > 0);
+          box.classList.toggle("has-value", v > 0);
+          minus.disabled = v <= 0;
+          plus.disabled = v >= MAX_QTY;
+        }
+        function set(v) {
+          qty[k] = Math.max(0, Math.min(MAX_QTY, v));
+          paint();
+          renderBar();
+        }
+        minus.addEventListener("click", function () { set((qty[k] || 0) - 1); });
+        plus.addEventListener("click", function () { set((qty[k] || 0) + 1); });
+        box.appendChild(minus);
+        box.appendChild(val);
+        box.appendChild(plus);
+        paint();
+        return box;
+      }
+
       function renderNames() {
         const box = document.getElementById("bouquet-list");
         box.innerHTML = "";
@@ -164,7 +212,7 @@
             sp.textContent = "₪" + s.p;
             cell.appendChild(sl);
             cell.appendChild(sp);
-            cell.appendChild(H.makeQtyInput(qty[key(b, s)], function (next) { qty[key(b, s)] = next; renderBar(); }, "כמות " + b.name + " " + s.l));
+            cell.appendChild(makeQtyStepper(key(b, s), "כמות " + b.name + " " + s.l));
             sizes.appendChild(cell);
           });
           item.appendChild(sizes);
