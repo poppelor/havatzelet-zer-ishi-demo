@@ -11,13 +11,20 @@
   <link rel="stylesheet" href="styles.css" />
   <style>
     .wrap { padding-bottom: calc(150px + var(--safe-bottom)); }
-    .grid-names { display: grid; grid-template-columns: minmax(0, 1fr) 76px; width: 100%; align-items: center; }
-    .grid-names .th, .grid-names .td { padding: 5px 3px; border-bottom: 1px solid var(--line); min-width: 0; }
-    .grid-names .th { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding-top: 6px; padding-bottom: 4px; background: #f7f3eb; }
-    .grid-names .name { text-align: right; padding-inline: 10px 4px; }
-    .grid-names .td.name { font-size: 14px; font-weight: 700; line-height: 1.25; }
-    .grid-names .td.cell { display: flex; justify-content: center; align-items: center; }
-    .grid-names .td.name small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+    .grid-sizes { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 66px); width: 100%; align-items: center; }
+    .grid-sizes .th, .grid-sizes .td { padding: 5px 3px; border-bottom: 1px solid var(--line); min-width: 0; }
+    .grid-sizes .th { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding-top: 6px; padding-bottom: 4px; background: #f7f3eb; }
+    .grid-sizes .th.name { text-align: right; padding-inline: 10px 4px; }
+    .grid-sizes .td.name { display: flex; align-items: center; gap: 8px; padding-inline: 8px 4px; font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .grid-sizes .td.cell { display: flex; justify-content: center; align-items: center; }
+    .grid-sizes .qty-in { width: 56px; }
+    .thumb-btn { flex: 0 0 auto; width: 46px; height: 46px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #f3ece3; cursor: zoom-in; }
+    .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(20, 16, 12, 0.88); display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 78vh; border-radius: 12px; background: #fff; }
+    .lightbox .lb-name { color: #fff; font-weight: 800; font-size: 16px; margin: 10px 0 0; }
+    .lightbox .lb-close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: #222; font-size: 26px; line-height: 1; font-weight: 700; }
     .sec-title { font-size: 14px; font-weight: 800; margin: 10px 2px 4px; }
     .custom-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 34px; gap: 4px; align-items: center; padding: 5px 6px; border-bottom: 1px solid var(--line); }
     .custom-row .idx { font-size: 12px; color: var(--muted); text-align: center; }
@@ -27,7 +34,6 @@
     .custom-foot { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 13px; font-weight: 800; }
     .who.three { flex-wrap: wrap; }
     .who.three button { flex: 1 1 30%; font-size: 13px; padding: 4px; }
-    .src-note { font-size: 11px; color: var(--muted); margin: 2px 4px 6px; }
   </style>
 </head>
 <body>
@@ -39,9 +45,8 @@
     </header>
 
     <div class="card table-card">
-      <div id="bouquet-list" class="grid-names"></div>
+      <div id="bouquet-list" class="grid-sizes"></div>
     </div>
-    <p class="src-note" id="src-note"></p>
 
     <h2 class="sec-title">זר בהתאמה אישית</h2>
     <div class="card table-card">
@@ -86,105 +91,93 @@
     <button type="button" class="again" id="again">דיווח נוסף</button>
     <a class="home-btn" href="./">חזרה לכל הטפסים</a>
   </div>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="תמונת הזר">
+    <button type="button" class="lb-close" id="lb-close" aria-label="סגירת התמונה">×</button>
+    <img id="lb-img" alt="" />
+    <p class="lb-name" id="lb-name"></p>
+  </div>
   <script src="app-common.js"></script>
   <script>
     (function () {
       const H = Havatzelet;
-      const SHEET_ID = "1l_JPnqbnNw5dmrVyC6e7q0_EUOnVGSuPij3Ub1Qnoes";
-      const CATALOG_TAB = "קטלוג זרים";
       const MARKER = "זרים שהוכנו";
-      // רשימת גיבוי בלבד: הרשימה נטענת מהלשונית "קטלוג זרים" בגיליון.
-      const FALLBACK = ["ורדים אדומים", "ליזיאנטוס ורוד", "זר לבן לשבת", "מיקס סגול", "חמניות", "גרברות צבעוני", "טוליפים", "מיקס כפרי צבעוני"];
-
       let who = "";
-      let names = [];
-      const qty = {};      // name -> count
+      // רשימת הזרים והתמונות — מקום אחד לעריכה.
+      // thumb/full הם קבצים קיימים מתוך bouquet-types/. כשתהיה תמונה של אורלי לזר, מחליפים כאן את הנתיבים.
+      const CATALOG = [
+        { name: "ורדים אדומים", img: "068" },
+        { name: "ליזיאנטוס ורוד", img: "003" },
+        { name: "זר לבן לשבת", img: "090" },
+        { name: "מיקס סגול", img: "004" },
+        { name: "חמניות", img: "050" },
+        { name: "גרברות צבעוני", img: "053" },
+        { name: "טוליפים", img: "066" },
+        { name: "מיקס כפרי צבעוני", img: "089" }
+      ];
+      const SIZES = ["קטן", "רגיל", "גדול"];
+
+      const qty = {};      // "name - size" -> count
       let custom = [];     // [{ price: "" }]
+      CATALOG.forEach(function (b) { SIZES.forEach(function (s) { qty[b.name + " - " + s] = 0; }); });
 
       document.getElementById("date").value = H.todayISO();
       H.bindWho(function () { return who; }, function (v) { who = v; });
 
-      // ---- catalog ----
-      function parseCsv(text) {
-        const rows = [];
-        let row = [], cell = "", inQ = false;
-        for (let i = 0; i < text.length; i++) {
-          const c = text[i];
-          if (inQ) {
-            if (c === '"') {
-              if (text[i + 1] === '"') { cell += '"'; i++; } else inQ = false;
-            } else cell += c;
-          } else if (c === '"') inQ = true;
-          else if (c === ",") { row.push(cell); cell = ""; }
-          else if (c === "\n" || c === "\r") {
-            if (c === "\r" && text[i + 1] === "\n") i++;
-            row.push(cell); rows.push(row); row = []; cell = "";
-          } else cell += c;
-        }
-        if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
-        return rows;
-      }
-
-      function namesFromCsv(text) {
-        const rows = parseCsv(text);
-        if (!rows.length) return null;
-        const head = rows[0].map(function (h) { return h.trim(); });
-        let nameCol = head.findIndex(function (h) { return h.indexOf("שם") === 0; });
-        let activeCol = head.findIndex(function (h) { return h.indexOf("פעיל") === 0; });
-        if (nameCol < 0) nameCol = 0;
-        if (activeCol < 0) activeCol = 1;
-        const out = [];
-        rows.slice(1).forEach(function (r) {
-          const name = String(r[nameCol] || "").trim();
-          const active = String(r[activeCol] || "").trim();
-          if (!name) return;
-          if (active === "" || active === "כן") out.push(name);
-        });
-        return out.length ? out : null;
-      }
-
-      function loadCatalog() {
-        const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:csv&sheet=" +
-          encodeURIComponent(CATALOG_TAB) + "&_=" + Date.now();
-        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
-        return fetch(url, ctrl ? { signal: ctrl.signal, cache: "no-store" } : { cache: "no-store" })
-          .then(function (res) {
-            if (!res.ok) throw new Error("status " + res.status);
-            return res.text();
-          })
-          .then(function (text) {
-            if (/^\s*</.test(text)) throw new Error("not csv");
-            const list = namesFromCsv(text);
-            if (!list) throw new Error("empty");
-            return { list: list, source: "sheet" };
-          })
-          .catch(function () { return { list: FALLBACK.slice(), source: "fallback" }; })
-          .finally(function () { clearTimeout(timer); });
-      }
+      function thumbSrc(b) { return b.thumb || ("bouquet-types/thumbs/" + b.img + ".jpg"); }
+      function fullSrc(b) { return b.full || ("bouquet-types/full/" + b.img + ".jpg"); }
 
       function renderNames() {
         const box = document.getElementById("bouquet-list");
         box.innerHTML = "";
-        [["name", "זר"], ["", "כמות"]].forEach(function (t) {
+        ["זר"].concat(SIZES).forEach(function (label, i) {
           const el = document.createElement("div");
-          el.className = "th" + (t[0] ? " " + t[0] : "");
-          el.textContent = t[1];
+          el.className = "th" + (i === 0 ? " name" : "");
+          el.textContent = label;
           box.appendChild(el);
         });
-        names.forEach(function (name) {
-          if (qty[name] === undefined) qty[name] = 0;
+        CATALOG.forEach(function (b) {
           const n = document.createElement("div");
           n.className = "td name";
-          n.textContent = name;
+          const tb = document.createElement("button");
+          tb.type = "button";
+          tb.className = "thumb-btn";
+          tb.setAttribute("aria-label", "הצגת תמונה של " + b.name);
+          const im = document.createElement("img");
+          im.src = thumbSrc(b);
+          im.alt = b.name;
+          im.loading = "lazy";
+          im.width = 46; im.height = 46;
+          tb.appendChild(im);
+          tb.addEventListener("click", function () { openLightbox(b); });
+          const label = document.createElement("span");
+          label.textContent = b.name;
+          n.appendChild(tb);
+          n.appendChild(label);
           box.appendChild(n);
-          const c = document.createElement("div");
-          c.className = "td cell";
-          c.setAttribute("data-name", name);
-          c.appendChild(H.makeQtyInput(qty[name], function (next) { qty[name] = next; renderBar(); }, "כמות " + name));
-          box.appendChild(c);
+          SIZES.forEach(function (s) {
+            const key = b.name + " - " + s;
+            const c = document.createElement("div");
+            c.className = "td cell";
+            c.setAttribute("data-name", b.name);
+            c.setAttribute("data-size", s);
+            c.appendChild(H.makeQtyInput(qty[key], function (next) { qty[key] = next; renderBar(); }, "כמות " + b.name + " " + s));
+            box.appendChild(c);
+          });
         });
       }
+
+      // ---- lightbox ----
+      const lb = document.getElementById("lightbox");
+      function openLightbox(b) {
+        const img = document.getElementById("lb-img");
+        img.src = fullSrc(b);
+        img.alt = b.name;
+        document.getElementById("lb-name").textContent = b.name;
+        lb.classList.add("open");
+      }
+      function closeLightbox() { lb.classList.remove("open"); }
+      lb.addEventListener("click", closeLightbox);
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeLightbox(); });
 
       // ---- custom bouquets ----
       function priceNum(v) {
@@ -259,7 +252,7 @@
 
       // ---- totals ----
       function catalogTotal() {
-        return names.reduce(function (s, n) { return s + (qty[n] || 0); }, 0);
+        return Object.keys(qty).reduce(function (s, k) { return s + (qty[k] || 0); }, 0);
       }
       function renderBar() {
         const c = catalogTotal(), k = customFilled().length;
@@ -271,7 +264,9 @@
       // ---- saving through the live v1 script (legacy row in "דיווחים") ----
       function buildNotes() {
         const lines = ["[" + MARKER + "]", "תאריך: " + document.getElementById("date").value, "מי מילאה: " + who];
-        names.forEach(function (n) { lines.push(n + ": " + (qty[n] || 0)); });
+        CATALOG.forEach(function (b) {
+          lines.push(b.name + ": " + SIZES.map(function (s) { return s + " " + (qty[b.name + " - " + s] || 0); }).join(", "));
+        });
         const filled = customFilled();
         lines.push("זרים מהקטלוג: " + catalogTotal());
         lines.push("בהתאמה אישית: " + filled.length + (filled.length ? " · " + filled.map(function (r) { return "₪" + H.money(priceNum(r.price)); }).join(", ") : "") +
@@ -298,7 +293,12 @@
       }
       function summaryLines() {
         const out = [["תאריך", document.getElementById("date").value], ["מי מילאה", who]];
-        names.forEach(function (n) { if (qty[n]) out.push([n, String(qty[n])]); });
+        CATALOG.forEach(function (b) {
+          SIZES.forEach(function (s) {
+            const v = qty[b.name + " - " + s] || 0;
+            if (v) out.push([b.name + " - " + s, String(v)]);
+          });
+        });
         const filled = customFilled();
         filled.forEach(function (r, i) { out.push(["בהתאמה אישית " + (i + 1), "₪" + H.money(priceNum(r.price))]); });
         if (filled.length) out.push(["סה״כ בהתאמה אישית", filled.length + " זרים · ₪" + H.money(customTotal())]);
@@ -334,16 +334,9 @@
       });
       document.getElementById("again").addEventListener("click", function () { location.reload(); });
 
+      renderNames();
       renderCustom();
       renderBar();
-      loadCatalog().then(function (res) {
-        names = res.list;
-        renderNames();
-        renderBar();
-        document.getElementById("src-note").textContent = res.source === "sheet"
-          ? "רשימת הזרים נטענת מהלשונית ״קטלוג זרים״ בגיליון."
-          : "";
-      });
     })();
   </script>
 </body>
