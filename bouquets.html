@@ -64,6 +64,17 @@
     .bq-big .again, .bq-big .home-btn { font-size: 20.8px; }
     .bq-big .lightbox .lb-name { font-size: 20.8px; }
     .bq-big .lightbox .lb-close { font-size: 33.8px; width: 50px; height: 50px; }
+
+    /* שורה קומפקטית: תמונה ושם מימין, בוררי הגדלים זה מתחת לזה משמאל */
+    .bq-big .bq-item { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 4px 6px; align-items: center; }
+    .bq-big .bq-head { gap: 6px; }
+    .bq-big .thumb-btn { width: 46px; height: 58px; }
+    .bq-big .bq-sizes { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; }
+    .bq-big .bq-size { flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; }
+    .bq-big .bq-size .lbl-col { display: flex; flex-direction: column; align-items: center; width: 52px; line-height: 1.1; }
+    .bq-big .qstep button { width: 44px; height: 44px; font-size: 32px; }
+    .bq-big .qstep .qv { min-width: 30px; }
+    .bq-big .qstep .qv.on { padding: 2px 0; }
   </style>
 </head>
 <body class="bq-big">
@@ -229,14 +240,17 @@
             cell.className = "bq-size";
             cell.setAttribute("data-name", b.name);
             cell.setAttribute("data-size", s.l);
+            const lbl = document.createElement("div");
+            lbl.className = "lbl-col";
             const sl = document.createElement("div");
             sl.className = "sl";
             sl.textContent = s.l;
             const sp = document.createElement("div");
             sp.className = "sp";
             sp.textContent = "₪" + s.p;
-            cell.appendChild(sl);
-            cell.appendChild(sp);
+            lbl.appendChild(sl);
+            lbl.appendChild(sp);
+            cell.appendChild(lbl);
             cell.appendChild(makeQtyStepper(key(b, s), "כמות " + b.name + " " + s.l));
             sizes.appendChild(cell);
           });
