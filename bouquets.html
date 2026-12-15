@@ -9,45 +9,70 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <style>.wrap { padding-bottom: calc(150px + var(--safe-bottom)); }</style>
+  <style>
+    .wrap { padding-bottom: calc(150px + var(--safe-bottom)); }
+    .grid-names { display: grid; grid-template-columns: minmax(0, 1fr) 76px; width: 100%; align-items: center; }
+    .grid-names .th, .grid-names .td { padding: 5px 3px; border-bottom: 1px solid var(--line); min-width: 0; }
+    .grid-names .th { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding-top: 6px; padding-bottom: 4px; background: #f7f3eb; }
+    .grid-names .name { text-align: right; padding-inline: 10px 4px; }
+    .grid-names .td.name { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .grid-names .td.cell { display: flex; justify-content: center; align-items: center; }
+    .grid-names .td.name small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+    .sec-title { font-size: 14px; font-weight: 800; margin: 10px 2px 4px; }
+    .custom-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 34px; gap: 4px; align-items: center; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+    .custom-row .idx { font-size: 12px; color: var(--muted); text-align: center; }
+    .custom-row .lbl { font-size: 13px; font-weight: 700; }
+    .custom-row input { height: 36px; padding: 4px 6px; text-align: center; font-weight: 800; }
+    .custom-empty { padding: 8px 10px; font-size: 12px; color: var(--muted); }
+    .custom-foot { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 13px; font-weight: 800; }
+    .who.three { flex-wrap: wrap; }
+    .who.three button { flex: 1 1 30%; font-size: 13px; padding: 4px; }
+    .src-note { font-size: 11px; color: var(--muted); margin: 2px 4px 6px; }
+  </style>
 </head>
 <body>
   <div class="wrap" id="form-view">
     <header class="top">
       <p class="nav-home"><a href="./">כל הטפסים</a></p>
       <h1>דוח זרים שהוכנו היום</h1>
-      <p class="subhead">דמו · שמות לדוגמה</p>
+      <p class="subhead">כמה מדבקות נוספו היום בכל שורה בדף המדבקות</p>
     </header>
-    
+
     <div class="card table-card">
-      <div id="bouquet-list"></div>
+      <div id="bouquet-list" class="grid-names"></div>
     </div>
+    <p class="src-note" id="src-note"></p>
+
+    <h2 class="sec-title">זר בהתאמה אישית</h2>
+    <div class="card table-card">
+      <div id="custom-list"></div>
+      <div class="custom-foot">
+        <button type="button" class="add-btn" id="add-custom">+ הוספת זר בהתאמה אישית</button>
+        <span id="custom-sum">0 זרים · ₪0</span>
+      </div>
+    </div>
+
     <div class="card compact">
       <label class="label" for="notes">הערות</label>
       <textarea id="notes" placeholder="לא חובה"></textarea>
     </div>
-    
+
     <div class="card compact">
-      <div class="meta">
-        <div>
-          <label class="label" for="date">תאריך</label>
-          <input id="date" type="date" required />
-        </div>
-        <div>
-          <div class="label" id="who-label">מי ממלאת</div>
-          <div class="who" role="group" aria-labelledby="who-label">
-            <button type="button" data-who="אורלי" aria-pressed="false">אורלי</button>
-            <button type="button" data-who="עומר" aria-pressed="false">עומר</button>
-          </div>
-        </div>
+      <label class="label" for="date">תאריך</label>
+      <input id="date" type="date" required />
+      <div class="label" id="who-label" style="margin-top:8px">מי ממלאת</div>
+      <div class="who three" role="group" aria-labelledby="who-label">
+        <button type="button" data-who="אורלי" aria-pressed="false">אורלי</button>
+        <button type="button" data-who="עומר" aria-pressed="false">עומר</button>
+        <button type="button" data-who="ממלאת מצילום הדף" aria-pressed="false">ממלאת מצילום הדף</button>
       </div>
     </div>
-
 
     <p class="error" id="error" role="alert"></p>
   </div>
   <div class="dock" id="dock">
     <div class="dock-inner">
+      <p class="sub" id="sub">זרים מהקטלוג: 0 · בהתאמה אישית: 0</p>
       <div class="sticker" id="sticker" aria-live="polite">סה״כ זרים: 0</div>
       <button type="button" class="submit" id="submit">שליחת הדיווח</button>
     </div>
@@ -55,7 +80,6 @@
   <div class="wrap success" id="success-view">
     <header class="top">
       <h1 id="success-title">הדיווח מוכן</h1>
-      <p class="subhead">דמו · שמות ומחירים לדוגמה</p>
     </header>
     <div class="card"><ul class="summary" id="summary"></ul></div>
     <p class="note-limit" id="save-note"></p>
@@ -64,53 +88,263 @@
   </div>
   <script src="app-common.js"></script>
   <script>
-  
     (function () {
       const H = Havatzelet;
-      const qty = H.emptyBouquetQty();
+      const SHEET_ID = "1l_JPnqbnNw5dmrVyC6e7q0_EUOnVGSuPij3Ub1Qnoes";
+      const CATALOG_TAB = "קטלוג זרים";
+      const MARKER = "זרים שהוכנו";
+      // רשימת גיבוי בלבד: הרשימה נטענת מהלשונית "קטלוג זרים" בגיליון.
+      const FALLBACK = ["ורדים אדומים", "ליזיאנטוס ורוד", "זר לבן לשבת", "מיקס סגול", "חמניות", "גרברות צבעוני", "טוליפים", "מיקס כפרי צבעוני"];
+
       let who = "";
+      let names = [];
+      const qty = {};      // name -> count
+      let custom = [];     // [{ price: "" }]
+
       document.getElementById("date").value = H.todayISO();
       H.bindWho(function () { return who; }, function (v) { who = v; });
-      H.renderBouquetSteppers(document.getElementById("bouquet-list"), qty, { onChange: renderBar });
-      function total() {
-        return Object.keys(qty).reduce(function (s, k) { return s + qty[k]; }, 0);
+
+      // ---- catalog ----
+      function parseCsv(text) {
+        const rows = [];
+        let row = [], cell = "", inQ = false;
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          if (inQ) {
+            if (c === '"') {
+              if (text[i + 1] === '"') { cell += '"'; i++; } else inQ = false;
+            } else cell += c;
+          } else if (c === '"') inQ = true;
+          else if (c === ",") { row.push(cell); cell = ""; }
+          else if (c === "\n" || c === "\r") {
+            if (c === "\r" && text[i + 1] === "\n") i++;
+            row.push(cell); rows.push(row); row = []; cell = "";
+          } else cell += c;
+        }
+        if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+        return rows;
+      }
+
+      function namesFromCsv(text) {
+        const rows = parseCsv(text);
+        if (!rows.length) return null;
+        const head = rows[0].map(function (h) { return h.trim(); });
+        let nameCol = head.findIndex(function (h) { return h.indexOf("שם") === 0; });
+        let activeCol = head.findIndex(function (h) { return h.indexOf("פעיל") === 0; });
+        if (nameCol < 0) nameCol = 0;
+        if (activeCol < 0) activeCol = 1;
+        const out = [];
+        rows.slice(1).forEach(function (r) {
+          const name = String(r[nameCol] || "").trim();
+          const active = String(r[activeCol] || "").trim();
+          if (!name) return;
+          if (active === "" || active === "כן") out.push(name);
+        });
+        return out.length ? out : null;
+      }
+
+      function loadCatalog() {
+        const url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:csv&sheet=" +
+          encodeURIComponent(CATALOG_TAB) + "&_=" + Date.now();
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
+        return fetch(url, ctrl ? { signal: ctrl.signal, cache: "no-store" } : { cache: "no-store" })
+          .then(function (res) {
+            if (!res.ok) throw new Error("status " + res.status);
+            return res.text();
+          })
+          .then(function (text) {
+            if (/^\s*</.test(text)) throw new Error("not csv");
+            const list = namesFromCsv(text);
+            if (!list) throw new Error("empty");
+            return { list: list, source: "sheet" };
+          })
+          .catch(function () { return { list: FALLBACK.slice(), source: "fallback" }; })
+          .finally(function () { clearTimeout(timer); });
+      }
+
+      function renderNames() {
+        const box = document.getElementById("bouquet-list");
+        box.innerHTML = "";
+        [["name", "זר"], ["", "כמות"]].forEach(function (t) {
+          const el = document.createElement("div");
+          el.className = "th" + (t[0] ? " " + t[0] : "");
+          el.textContent = t[1];
+          box.appendChild(el);
+        });
+        names.forEach(function (name) {
+          if (qty[name] === undefined) qty[name] = 0;
+          const n = document.createElement("div");
+          n.className = "td name";
+          n.textContent = name;
+          box.appendChild(n);
+          const c = document.createElement("div");
+          c.className = "td cell";
+          c.setAttribute("data-name", name);
+          c.appendChild(H.makeQtyInput(qty[name], function (next) { qty[name] = next; renderBar(); }, "כמות " + name));
+          box.appendChild(c);
+        });
+      }
+
+      // ---- custom bouquets ----
+      function priceNum(v) {
+        const n = Number(String(v || "").replace(",", "."));
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      }
+      function customFilled() {
+        return custom.filter(function (r) { return priceNum(r.price) > 0; });
+      }
+      function customTotal() {
+        return customFilled().reduce(function (s, r) { return s + priceNum(r.price); }, 0);
+      }
+      function renderCustom() {
+        const box = document.getElementById("custom-list");
+        box.innerHTML = "";
+        if (!custom.length) {
+          const e = document.createElement("div");
+          e.className = "custom-empty";
+          e.textContent = "אין זרים בהתאמה אישית. לוחצים על ״הוספה״ לכל זר כזה שהוכן.";
+          box.appendChild(e);
+          return;
+        }
+        custom.forEach(function (row, i) {
+          const line = document.createElement("div");
+          line.className = "custom-row";
+          const idx = document.createElement("div");
+          idx.className = "idx";
+          idx.textContent = String(i + 1);
+          const lbl = document.createElement("div");
+          lbl.className = "lbl";
+          lbl.textContent = "מחיר הזר (₪)";
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.inputMode = "decimal";
+          inp.setAttribute("inputmode", "decimal");
+          inp.setAttribute("autocomplete", "off");
+          inp.placeholder = "₪";
+          inp.setAttribute("aria-label", "מחיר זר בהתאמה אישית " + (i + 1));
+          inp.value = row.price;
+          inp.addEventListener("input", function () {
+            let v = inp.value.replace(/[^0-9.,]/g, "").replace(/,/g, ".");
+            const parts = v.split(".");
+            if (parts.length > 2) v = parts[0] + "." + parts.slice(1).join("");
+            if (inp.value !== v) inp.value = v;
+            custom[i].price = v;
+            renderBar();
+          });
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.className = "remove-btn";
+          rm.textContent = "×";
+          rm.setAttribute("aria-label", "הסרת זר בהתאמה אישית " + (i + 1));
+          rm.addEventListener("click", function () {
+            custom.splice(i, 1);
+            renderCustom();
+            renderBar();
+          });
+          line.appendChild(idx);
+          line.appendChild(lbl);
+          line.appendChild(inp);
+          line.appendChild(rm);
+          box.appendChild(line);
+        });
+      }
+      document.getElementById("add-custom").addEventListener("click", function () {
+        custom.push({ price: "" });
+        renderCustom();
+        const inputs = document.querySelectorAll("#custom-list input");
+        if (inputs.length) inputs[inputs.length - 1].focus();
+        renderBar();
+      });
+
+      // ---- totals ----
+      function catalogTotal() {
+        return names.reduce(function (s, n) { return s + (qty[n] || 0); }, 0);
       }
       function renderBar() {
-        document.getElementById("sticker").textContent = "סה״כ זרים: " + total();
+        const c = catalogTotal(), k = customFilled().length;
+        document.getElementById("sub").textContent = "זרים מהקטלוג: " + c + " · בהתאמה אישית: " + k;
+        document.getElementById("sticker").textContent = "סה״כ זרים: " + (c + k);
+        document.getElementById("custom-sum").textContent = k + " זרים · ₪" + H.money(customTotal());
       }
-      function fields() {
-        const f = {
-          "תאריך": document.getElementById("date").value,
-          "מי מילא": who,
-          "סה\"כ זרים": total(),
-          "הערות": document.getElementById("notes").value.trim()
+
+      // ---- saving through the live v1 script (legacy row in "דיווחים") ----
+      function buildNotes() {
+        const lines = ["[" + MARKER + "]", "תאריך: " + document.getElementById("date").value, "מי מילאה: " + who];
+        names.forEach(function (n) { lines.push(n + ": " + (qty[n] || 0)); });
+        const filled = customFilled();
+        lines.push("זרים מהקטלוג: " + catalogTotal());
+        lines.push("בהתאמה אישית: " + filled.length + (filled.length ? " · " + filled.map(function (r) { return "₪" + H.money(priceNum(r.price)); }).join(", ") : "") +
+          (filled.length ? " · סה״כ ₪" + H.money(customTotal()) : ""));
+        lines.push("סה״כ זרים: " + (catalogTotal() + filled.length));
+        const notes = document.getElementById("notes").value.trim();
+        if (notes) lines.push("הערות: " + notes.replace(/\s*\n\s*/g, " "));
+        return lines.join("\n");
+      }
+      function legacyPayload() {
+        return {
+          timestamp: new Date().toISOString(),
+          date: document.getElementById("date").value,
+          who: MARKER,
+          rose: 0, lisianthus: 0, greenery: 0,
+          wrapping: "",
+          raw: customTotal(),
+          calculated: customTotal(),
+          finalPrice: customTotal(),
+          notes: buildNotes(),
+          photo: "",
+          photoDataUrl: ""
         };
-        Object.keys(qty).forEach(function (k) { f[k] = qty[k]; });
-        return f;
       }
-      function lines() {
+      function summaryLines() {
         const out = [["תאריך", document.getElementById("date").value], ["מי מילאה", who]];
-        Object.keys(qty).forEach(function (k) { if (qty[k]) out.push([k, String(qty[k])]); });
-        out.push(["סה״כ זרים", String(total())]);
+        names.forEach(function (n) { if (qty[n]) out.push([n, String(qty[n])]); });
+        const filled = customFilled();
+        filled.forEach(function (r, i) { out.push(["בהתאמה אישית " + (i + 1), "₪" + H.money(priceNum(r.price))]); });
+        if (filled.length) out.push(["סה״כ בהתאמה אישית", filled.length + " זרים · ₪" + H.money(customTotal())]);
+        out.push(["סה״כ זרים", String(catalogTotal() + filled.length)]);
         const notes = document.getElementById("notes").value.trim();
         if (notes) out.push(["הערות", notes]);
         return out;
       }
+
       document.getElementById("submit").addEventListener("click", function () {
-        if (!who) return H.showError("צריך לבחור מי ממלאת: אורלי או עומר.");
-        if (total() === 0) return H.showError("צריך לבחור לפחות זר אחד.");
+        if (!who) return H.showError("צריך לבחור מי ממלאת.");
+        if (catalogTotal() + customFilled().length === 0) return H.showError("צריך למלא כמות לפחות לזר אחד.");
+        if (custom.some(function (r) { return priceNum(r.price) === 0; })) return H.showError("יש שורה של זר בהתאמה אישית בלי מחיר. צריך למלא מחיר או להסיר את השורה.");
         H.hideError();
         const btn = document.getElementById("submit");
         btn.disabled = true; btn.textContent = "שולחת…";
-        H.submit("bouquets-today", fields(), null)
-          .then(function () { H.showSuccess(lines(), true); })
-          .catch(function () { H.showError("השליחה לגיליון לא הצליחה. אם זו הפעם הראשונה לטופס הזה, צריך לפרוס מחדש את הסקריפט."); })
-          .finally(function () { btn.disabled = false; btn.textContent = "שליחת הדיווח"; });
+        fetch(H.ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(legacyPayload())
+        }).then(function (res) {
+          if (!res.ok) throw new Error("bad status");
+          return res.json().catch(function () { return { ok: true }; });
+        }).then(function (r) {
+          if (r && r.ok === false) throw new Error(r.error || "not saved");
+          H.showSuccess(summaryLines(), true);
+          document.getElementById("save-note").textContent = "השורה נכנסה ללשונית ״דיווחים״ בגיליון, עם הסימון ״" + MARKER + "״.";
+        }).catch(function () {
+          H.showError("השליחה לגיליון לא הצליחה. כדאי לנסות שוב.");
+        }).finally(function () {
+          btn.disabled = false; btn.textContent = "שליחת הדיווח";
+        });
       });
       document.getElementById("again").addEventListener("click", function () { location.reload(); });
-      renderBar();
-    })();
 
+      renderCustom();
+      renderBar();
+      loadCatalog().then(function (res) {
+        names = res.list;
+        renderNames();
+        renderBar();
+        document.getElementById("src-note").textContent = res.source === "sheet"
+          ? "רשימת הזרים נטענת מהלשונית ״קטלוג זרים״ בגיליון."
+          : "";
+      });
+    })();
   </script>
 </body>
 </html>
