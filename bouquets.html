@@ -11,15 +11,21 @@
   <link rel="stylesheet" href="styles.css" />
   <style>
     .wrap { padding-bottom: calc(150px + var(--safe-bottom)); }
-    .grid-sizes { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 66px); width: 100%; align-items: center; }
-    .grid-sizes .th, .grid-sizes .td { padding: 5px 3px; border-bottom: 1px solid var(--line); min-width: 0; }
-    .grid-sizes .th { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding-top: 6px; padding-bottom: 4px; background: #f7f3eb; }
-    .grid-sizes .th.name { text-align: right; padding-inline: 10px 4px; }
-    .grid-sizes .td.name { display: flex; align-items: center; gap: 8px; padding-inline: 8px 4px; font-size: 14px; font-weight: 700; line-height: 1.25; }
-    .grid-sizes .td.cell { display: flex; justify-content: center; align-items: center; }
-    .grid-sizes .qty-in { width: 56px; }
-    .thumb-btn { flex: 0 0 auto; width: 46px; height: 46px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #f3ece3; cursor: zoom-in; }
+    .bq-list { width: 100%; }
+    .bq-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    .bq-item:last-child { border-bottom: 0; }
+    .bq-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .bq-text { min-width: 0; }
+    .bq-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .bq-sub { font-size: 11px; color: var(--muted); line-height: 1.2; margin-top: 1px; }
+    .bq-sizes { display: flex; gap: 8px; align-items: flex-end; }
+    .bq-size { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; }
+    .bq-size .sl { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.1; white-space: nowrap; }
+    .bq-size .sp { font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1.1; }
+    .bq-size .qty-in { width: 56px; }
+    .thumb-btn { flex: 0 0 auto; width: 46px; height: 58px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #f3ece3; cursor: zoom-in; }
     .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-btn.placeholder { background: #ece7de; cursor: default; }
     .lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(20, 16, 12, 0.88); display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
     .lightbox.open { display: flex; }
     .lightbox img { max-width: 100%; max-height: 78vh; border-radius: 12px; background: #fff; }
@@ -45,7 +51,7 @@
     </header>
 
     <div class="card table-card">
-      <div id="bouquet-list" class="grid-sizes"></div>
+      <div id="bouquet-list" class="bq-list"></div>
     </div>
 
     <h2 class="sec-title">זר בהתאמה אישית</h2>
@@ -102,67 +108,97 @@
       const H = Havatzelet;
       const MARKER = "זרים שהוכנו";
       let who = "";
-      // רשימת הזרים והתמונות — מקום אחד לעריכה.
-      // thumb/full הם קבצים קיימים מתוך bouquet-types/. כשתהיה תמונה של אורלי לזר, מחליפים כאן את הנתיבים.
+      // קטלוג הזרים של המשתלה — לפי /workspace/havatzelet-catalog/src/data.json (שם, תת-כותרת, גדלים ומחירים).
+      // תמונות: עותקים דחוסים של צילומי הסטודיו שלנו, studio-v3/<slug>/01-main.jpg, בתיקייה catalog-photos/.
       const CATALOG = [
-        { name: "ורדים אדומים", img: "068" },
-        { name: "ליזיאנטוס ורוד", img: "003" },
-        { name: "זר לבן לשבת", img: "090" },
-        { name: "מיקס סגול", img: "004" },
-        { name: "חמניות", img: "050" },
-        { name: "גרברות צבעוני", img: "053" },
-        { name: "טוליפים", img: "066" },
-        { name: "מיקס כפרי צבעוני", img: "089" }
+        { num: 1, name: "זר ליזי לבן עדין", sub: "ליזי לבן", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 190 }], thumb: "catalog-photos/01-lizi-white-thumb.jpg", full: "catalog-photos/01-lizi-white-full.jpg" },
+        { num: 2, name: "זר לבן מפואר", sub: "סייפנים, שושן וליזי לבן", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 250 }], thumb: "catalog-photos/02-white-grand-thumb.jpg", full: "catalog-photos/02-white-grand-full.jpg" },
+        { num: 3, name: "זר שושן צחור מהודר", sub: "שושן וליזי לבן", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 250 }], thumb: "catalog-photos/03-white-thumb.jpg", full: "catalog-photos/03-white-full.jpg" },
+        { num: 4, name: "זר ורדים אדומים", sub: "ורדים אדומים", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 190 }], thumb: "catalog-photos/04-roses-red-thumb.jpg", full: "catalog-photos/04-roses-red-full.jpg" },
+        { num: 5, name: "זר ורדים אדומים וגיבסנית", sub: "ורדים אדומים וגיבסניות", sizes: [{ l: "גודל אחד", p: 200 }], thumb: "catalog-photos/05-roses-gypsophila-thumb.jpg", full: "catalog-photos/05-roses-gypsophila-full.jpg" },
+        { num: 6, name: "זר ורדים אדום ורוד רומנטי", sub: "ורדים אדום וורוד", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 190 }], thumb: "catalog-photos/06-roses-romantic-thumb.jpg", full: "catalog-photos/06-roses-romantic-full.jpg" },
+        { num: 7, name: "זר ורדים ורודים עדין", sub: "ורדים ורודים", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 190 }], thumb: "catalog-photos/07-roses-pink-thumb.jpg", full: "catalog-photos/07-roses-pink-full.jpg" },
+        { num: 8, name: "זר ליזי ורוד", sub: "ליזיאנטוס ורוד", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 220 }], thumb: "catalog-photos/08-lizi-pink-thumb.jpg", full: "catalog-photos/08-lizi-pink-full.jpg" },
+        { num: 9, name: "זר ליזי סגול לבן אלגנטי", sub: "ליזיאנטוס סגול לבן", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 220 }], thumb: "catalog-photos/09-lizi-purple-thumb.jpg", full: "catalog-photos/09-lizi-purple-full.jpg" },
+        { num: 10, name: "זר חמניות כפרי", sub: "מיקס חמניות כפרי", sizes: [{ l: "רגיל", p: 160 }, { l: "גדול", p: 220 }], thumb: "catalog-photos/10-sun-thumb.jpg", full: "catalog-photos/10-sun-full.jpg" },
+        { num: 11, name: "זר טוליפים צבעוני", sub: "טוליפים", sizes: [{ l: "רגיל", p: 150 }, { l: "גדול", p: 190 }], thumb: "catalog-photos/11-tulips-colorful-thumb.jpg", full: "catalog-photos/11-tulips-colorful-full.jpg" },
+        { num: 12, name: "זר גיבסנית לבן", sub: "גיבסניות לבנות", sizes: [{ l: "רגיל", p: 120 }, { l: "גדול", p: 150 }], thumb: "catalog-photos/12-gypsophila-white-thumb.jpg", full: "catalog-photos/12-gypsophila-white-full.jpg" },
+        { num: 13, name: "זר כלניות צבעוני", sub: "כלניות", sizes: [{ l: "גודל אחד", p: 150 }], thumb: "catalog-photos/13-anem-thumb.jpg", full: "catalog-photos/13-anem-full.jpg" },
+        { num: 14, name: "זר מיקס צבעוני", sub: "פרחי העונה בשלל צבעים", sizes: [{ l: "רגיל", p: 160 }, { l: "גדול", p: 240 }], thumb: "catalog-photos/14-mix-thumb.jpg", full: "catalog-photos/14-mix-full.jpg" },
+        { num: 15, name: "זר ליליות ורודות", sub: "ליליות", sizes: [{ l: "רגיל", p: 160 }, { l: "גדול", p: 250 }], thumb: "catalog-photos/15-lilies-pink-thumb.jpg", full: "catalog-photos/15-lilies-pink-full.jpg" },
+        { num: 16, name: "סידור פסטל", sub: "סידור פרחי פסטל", sizes: [{ l: "גודל אחד", p: 300 }], thumb: "catalog-photos/16-pastel-thumb.jpg", full: "catalog-photos/16-pastel-full.jpg" },
+        { num: 17, name: "סידור אדום לבן", sub: "סידור אדום לבן", sizes: [{ l: "גודל אחד", p: 300 }], thumb: "catalog-photos/17-basket-red-white-thumb.jpg", full: "catalog-photos/17-basket-red-white-full.jpg" }
       ];
-      const SIZES = ["קטן", "רגיל", "גדול"];
 
-      const qty = {};      // "name - size" -> count
+      const qty = {};      // "name – size" -> count
       let custom = [];     // [{ price: "" }]
-      CATALOG.forEach(function (b) { SIZES.forEach(function (s) { qty[b.name + " - " + s] = 0; }); });
+      function key(b, s) { return b.name + " – " + s.l; }
+      CATALOG.forEach(function (b) { b.sizes.forEach(function (s) { qty[key(b, s)] = 0; }); });
 
       document.getElementById("date").value = H.todayISO();
       H.bindWho(function () { return who; }, function (v) { who = v; });
 
-      function thumbSrc(b) { return b.thumb || ("bouquet-types/thumbs/" + b.img + ".jpg"); }
-      function fullSrc(b) { return b.full || ("bouquet-types/full/" + b.img + ".jpg"); }
-
       function renderNames() {
         const box = document.getElementById("bouquet-list");
         box.innerHTML = "";
-        ["זר"].concat(SIZES).forEach(function (label, i) {
-          const el = document.createElement("div");
-          el.className = "th" + (i === 0 ? " name" : "");
-          el.textContent = label;
-          box.appendChild(el);
-        });
         CATALOG.forEach(function (b) {
-          const n = document.createElement("div");
-          n.className = "td name";
+          const item = document.createElement("div");
+          item.className = "bq-item";
+          item.setAttribute("data-num", String(b.num));
+
+          const head = document.createElement("div");
+          head.className = "bq-head";
           const tb = document.createElement("button");
           tb.type = "button";
-          tb.className = "thumb-btn";
-          tb.setAttribute("aria-label", "הצגת תמונה של " + b.name);
-          const im = document.createElement("img");
-          im.src = thumbSrc(b);
-          im.alt = b.name;
-          im.loading = "lazy";
-          im.width = 46; im.height = 46;
-          tb.appendChild(im);
-          tb.addEventListener("click", function () { openLightbox(b); });
-          const label = document.createElement("span");
-          label.textContent = b.name;
-          n.appendChild(tb);
-          n.appendChild(label);
-          box.appendChild(n);
-          SIZES.forEach(function (s) {
-            const key = b.name + " - " + s;
-            const c = document.createElement("div");
-            c.className = "td cell";
-            c.setAttribute("data-name", b.name);
-            c.setAttribute("data-size", s);
-            c.appendChild(H.makeQtyInput(qty[key], function (next) { qty[key] = next; renderBar(); }, "כמות " + b.name + " " + s));
-            box.appendChild(c);
+          tb.className = "thumb-btn" + (b.thumb ? "" : " placeholder");
+          if (b.thumb) {
+            tb.setAttribute("aria-label", "הצגת תמונה של " + b.name);
+            const im = document.createElement("img");
+            im.src = b.thumb;
+            im.alt = b.name;
+            im.loading = "lazy";
+            tb.appendChild(im);
+            tb.addEventListener("click", function () { openLightbox(b); });
+          } else {
+            tb.disabled = true;
+            tb.setAttribute("aria-label", "אין עדיין תמונה ל" + b.name);
+          }
+          const text = document.createElement("div");
+          text.className = "bq-text";
+          const nm = document.createElement("div");
+          nm.className = "bq-name";
+          nm.textContent = b.name;
+          text.appendChild(nm);
+          if (b.sub && b.sub !== b.name) {
+            const sb = document.createElement("div");
+            sb.className = "bq-sub";
+            sb.textContent = b.sub;
+            text.appendChild(sb);
+          }
+          head.appendChild(tb);
+          head.appendChild(text);
+          item.appendChild(head);
+
+          const sizes = document.createElement("div");
+          sizes.className = "bq-sizes";
+          b.sizes.forEach(function (s) {
+            const cell = document.createElement("div");
+            cell.className = "bq-size";
+            cell.setAttribute("data-name", b.name);
+            cell.setAttribute("data-size", s.l);
+            const sl = document.createElement("div");
+            sl.className = "sl";
+            sl.textContent = s.l;
+            const sp = document.createElement("div");
+            sp.className = "sp";
+            sp.textContent = "₪" + s.p;
+            cell.appendChild(sl);
+            cell.appendChild(sp);
+            cell.appendChild(H.makeQtyInput(qty[key(b, s)], function (next) { qty[key(b, s)] = next; renderBar(); }, "כמות " + b.name + " " + s.l));
+            sizes.appendChild(cell);
           });
+          item.appendChild(sizes);
+          box.appendChild(item);
         });
       }
 
@@ -170,7 +206,7 @@
       const lb = document.getElementById("lightbox");
       function openLightbox(b) {
         const img = document.getElementById("lb-img");
-        img.src = fullSrc(b);
+        img.src = b.full || b.thumb;
         img.alt = b.name;
         document.getElementById("lb-name").textContent = b.name;
         lb.classList.add("open");
@@ -265,7 +301,7 @@
       function buildNotes() {
         const lines = ["[" + MARKER + "]", "תאריך: " + document.getElementById("date").value, "מי מילאה: " + who];
         CATALOG.forEach(function (b) {
-          lines.push(b.name + ": " + SIZES.map(function (s) { return s + " " + (qty[b.name + " - " + s] || 0); }).join(", "));
+          b.sizes.forEach(function (s) { lines.push(key(b, s) + ": " + (qty[key(b, s)] || 0)); });
         });
         const filled = customFilled();
         lines.push("זרים מהקטלוג: " + catalogTotal());
@@ -294,9 +330,9 @@
       function summaryLines() {
         const out = [["תאריך", document.getElementById("date").value], ["מי מילאה", who]];
         CATALOG.forEach(function (b) {
-          SIZES.forEach(function (s) {
-            const v = qty[b.name + " - " + s] || 0;
-            if (v) out.push([b.name + " - " + s, String(v)]);
+          b.sizes.forEach(function (s) {
+            const v = qty[key(b, s)] || 0;
+            if (v) out.push([key(b, s), String(v)]);
           });
         });
         const filled = customFilled();
