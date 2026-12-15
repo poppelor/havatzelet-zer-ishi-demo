@@ -32,12 +32,7 @@
     .lightbox .lb-name { color: #fff; font-weight: 800; font-size: 16px; margin: 10px 0 0; }
     .lightbox .lb-close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: #222; font-size: 26px; line-height: 1; font-weight: 700; }
     .sec-title { font-size: 14px; font-weight: 800; margin: 10px 2px 4px; }
-    .custom-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 34px; gap: 4px; align-items: center; padding: 5px 6px; border-bottom: 1px solid var(--line); }
-    .custom-row .idx { font-size: 12px; color: var(--muted); text-align: center; }
-    .custom-row .lbl { font-size: 13px; font-weight: 700; }
-    .custom-row input { height: 36px; padding: 4px 6px; text-align: center; font-weight: 800; }
-    .custom-empty { padding: 8px 10px; font-size: 12px; color: var(--muted); }
-    .custom-foot { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 13px; font-weight: 800; }
+    .today-line { margin: 2px 2px 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -46,31 +41,18 @@
       <p class="nav-home"><a href="./">כל הטפסים</a></p>
       <h1>דוח זרים שהוכנו היום</h1>
       <p class="subhead">כמה מדבקות נוספו היום בכל שורה בדף המדבקות</p>
+      <p class="today-line" id="today-line"></p>
     </header>
 
     <div class="card table-card">
       <div id="bouquet-list" class="bq-list"></div>
     </div>
 
-    <h2 class="sec-title">זר בהתאמה אישית</h2>
-    <div class="card table-card">
-      <div id="custom-list"></div>
-      <div class="custom-foot">
-        <button type="button" class="add-btn" id="add-custom">+ הוספת זר בהתאמה אישית</button>
-        <span id="custom-sum">0 זרים · ₪0</span>
-      </div>
-    </div>
-
-    <div class="card compact">
-      <label class="label" for="date">תאריך</label>
-      <input id="date" type="date" required />
-    </div>
-
     <p class="error" id="error" role="alert"></p>
   </div>
   <div class="dock" id="dock">
     <div class="dock-inner">
-      <p class="sub" id="sub">זרים מהקטלוג: 0 · בהתאמה אישית: 0</p>
+      
       <div class="sticker" id="sticker" aria-live="polite">סה״כ זרים: 0</div>
       <button type="button" class="submit" id="submit">שליחת הדיווח</button>
     </div>
@@ -117,11 +99,14 @@
       ];
 
       const qty = {};      // "name – size" -> count
-      let custom = [];     // [{ price: "" }]
       function key(b, s) { return b.name + " – " + s.l; }
       CATALOG.forEach(function (b) { b.sizes.forEach(function (s) { qty[key(b, s)] = 0; }); });
 
-      document.getElementById("date").value = H.todayISO();
+      const today = H.todayISO();   // YYYY-MM-DD, Asia/Jerusalem
+      (function () {
+        const parts = today.split("-");
+        document.getElementById("today-line").textContent = "היום: " + parts[2] + "." + parts[1] + "." + parts[0];
+      })();
 
       function renderNames() {
         const box = document.getElementById("bouquet-list");
@@ -200,134 +185,52 @@
       lb.addEventListener("click", closeLightbox);
       document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeLightbox(); });
 
-      // ---- custom bouquets ----
-      function priceNum(v) {
-        const n = Number(String(v || "").replace(",", "."));
-        return Number.isFinite(n) && n > 0 ? n : 0;
-      }
-      function customFilled() {
-        return custom.filter(function (r) { return priceNum(r.price) > 0; });
-      }
-      function customTotal() {
-        return customFilled().reduce(function (s, r) { return s + priceNum(r.price); }, 0);
-      }
-      function renderCustom() {
-        const box = document.getElementById("custom-list");
-        box.innerHTML = "";
-        if (!custom.length) {
-          const e = document.createElement("div");
-          e.className = "custom-empty";
-          e.textContent = "אין זרים בהתאמה אישית. לוחצים על ״הוספה״ לכל זר כזה שהוכן.";
-          box.appendChild(e);
-          return;
-        }
-        custom.forEach(function (row, i) {
-          const line = document.createElement("div");
-          line.className = "custom-row";
-          const idx = document.createElement("div");
-          idx.className = "idx";
-          idx.textContent = String(i + 1);
-          const lbl = document.createElement("div");
-          lbl.className = "lbl";
-          lbl.textContent = "מחיר הזר (₪)";
-          const inp = document.createElement("input");
-          inp.type = "text";
-          inp.inputMode = "decimal";
-          inp.setAttribute("inputmode", "decimal");
-          inp.setAttribute("autocomplete", "off");
-          inp.placeholder = "₪";
-          inp.setAttribute("aria-label", "מחיר זר בהתאמה אישית " + (i + 1));
-          inp.value = row.price;
-          inp.addEventListener("input", function () {
-            let v = inp.value.replace(/[^0-9.,]/g, "").replace(/,/g, ".");
-            const parts = v.split(".");
-            if (parts.length > 2) v = parts[0] + "." + parts.slice(1).join("");
-            if (inp.value !== v) inp.value = v;
-            custom[i].price = v;
-            renderBar();
-          });
-          const rm = document.createElement("button");
-          rm.type = "button";
-          rm.className = "remove-btn";
-          rm.textContent = "×";
-          rm.setAttribute("aria-label", "הסרת זר בהתאמה אישית " + (i + 1));
-          rm.addEventListener("click", function () {
-            custom.splice(i, 1);
-            renderCustom();
-            renderBar();
-          });
-          line.appendChild(idx);
-          line.appendChild(lbl);
-          line.appendChild(inp);
-          line.appendChild(rm);
-          box.appendChild(line);
-        });
-      }
-      document.getElementById("add-custom").addEventListener("click", function () {
-        custom.push({ price: "" });
-        renderCustom();
-        const inputs = document.querySelectorAll("#custom-list input");
-        if (inputs.length) inputs[inputs.length - 1].focus();
-        renderBar();
-      });
-
       // ---- totals ----
       function catalogTotal() {
         return Object.keys(qty).reduce(function (s, k) { return s + (qty[k] || 0); }, 0);
       }
       function renderBar() {
-        const c = catalogTotal(), k = customFilled().length;
-        document.getElementById("sub").textContent = "זרים מהקטלוג: " + c + " · בהתאמה אישית: " + k;
-        document.getElementById("sticker").textContent = "סה״כ זרים: " + (c + k);
-        document.getElementById("custom-sum").textContent = k + " זרים · ₪" + H.money(customTotal());
+        document.getElementById("sticker").textContent = "סה״כ זרים: " + catalogTotal();
       }
 
       // ---- saving through the live v1 script (legacy row in "דיווחים") ----
       function buildNotes() {
-        const lines = ["[" + MARKER + "]", "תאריך: " + document.getElementById("date").value];
+        const lines = ["[" + MARKER + "]", "תאריך: " + today];
         CATALOG.forEach(function (b) {
           b.sizes.forEach(function (s) { lines.push(key(b, s) + ": " + (qty[key(b, s)] || 0)); });
         });
-        const filled = customFilled();
-        lines.push("זרים מהקטלוג: " + catalogTotal());
-        lines.push("בהתאמה אישית: " + filled.length + (filled.length ? " · " + filled.map(function (r) { return "₪" + H.money(priceNum(r.price)); }).join(", ") : "") +
-          (filled.length ? " · סה״כ ₪" + H.money(customTotal()) : ""));
-        lines.push("סה״כ זרים: " + (catalogTotal() + filled.length));
+        lines.push("סה״כ זרים: " + catalogTotal());
         return lines.join("\n");
       }
       function legacyPayload() {
         return {
           timestamp: new Date().toISOString(),
-          date: document.getElementById("date").value,
+          date: today,
           who: MARKER,
           rose: 0, lisianthus: 0, greenery: 0,
           wrapping: "",
-          raw: customTotal(),
-          calculated: customTotal(),
-          finalPrice: customTotal(),
+          raw: 0,
+          calculated: 0,
+          finalPrice: 0,
           notes: buildNotes(),
           photo: "",
           photoDataUrl: ""
         };
       }
       function summaryLines() {
-        const out = [["תאריך", document.getElementById("date").value]];
+        const out = [["תאריך", today]];
         CATALOG.forEach(function (b) {
           b.sizes.forEach(function (s) {
             const v = qty[key(b, s)] || 0;
             if (v) out.push([key(b, s), String(v)]);
           });
         });
-        const filled = customFilled();
-        filled.forEach(function (r, i) { out.push(["בהתאמה אישית " + (i + 1), "₪" + H.money(priceNum(r.price))]); });
-        if (filled.length) out.push(["סה״כ בהתאמה אישית", filled.length + " זרים · ₪" + H.money(customTotal())]);
-        out.push(["סה״כ זרים", String(catalogTotal() + filled.length)]);
+        out.push(["סה״כ זרים", String(catalogTotal())]);
         return out;
       }
 
       document.getElementById("submit").addEventListener("click", function () {
-        if (catalogTotal() + customFilled().length === 0) return H.showError("צריך למלא כמות לפחות לזר אחד.");
-        if (custom.some(function (r) { return priceNum(r.price) === 0; })) return H.showError("יש שורה של זר בהתאמה אישית בלי מחיר. צריך למלא מחיר או להסיר את השורה.");
+        if (catalogTotal() === 0) return H.showError("צריך למלא כמות לפחות לזר אחד.");
         H.hideError();
         const btn = document.getElementById("submit");
         btn.disabled = true; btn.textContent = "שולחת…";
@@ -351,7 +254,6 @@
       document.getElementById("again").addEventListener("click", function () { location.reload(); });
 
       renderNames();
-      renderCustom();
       renderBar();
     })();
   </script>
