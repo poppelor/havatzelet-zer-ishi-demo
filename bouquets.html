@@ -38,8 +38,6 @@
     .custom-row input { height: 36px; padding: 4px 6px; text-align: center; font-weight: 800; }
     .custom-empty { padding: 8px 10px; font-size: 12px; color: var(--muted); }
     .custom-foot { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 13px; font-weight: 800; }
-    .who.three { flex-wrap: wrap; }
-    .who.three button { flex: 1 1 30%; font-size: 13px; padding: 4px; }
   </style>
 </head>
 <body>
@@ -64,19 +62,8 @@
     </div>
 
     <div class="card compact">
-      <label class="label" for="notes">הערות</label>
-      <textarea id="notes" placeholder="לא חובה"></textarea>
-    </div>
-
-    <div class="card compact">
       <label class="label" for="date">תאריך</label>
       <input id="date" type="date" required />
-      <div class="label" id="who-label" style="margin-top:8px">מי ממלאת</div>
-      <div class="who three" role="group" aria-labelledby="who-label">
-        <button type="button" data-who="אורלי" aria-pressed="false">אורלי</button>
-        <button type="button" data-who="עומר" aria-pressed="false">עומר</button>
-        <button type="button" data-who="ממלאת מצילום הדף" aria-pressed="false">ממלאת מצילום הדף</button>
-      </div>
     </div>
 
     <p class="error" id="error" role="alert"></p>
@@ -107,7 +94,6 @@
     (function () {
       const H = Havatzelet;
       const MARKER = "זרים שהוכנו";
-      let who = "";
       // קטלוג הזרים של המשתלה — לפי /workspace/havatzelet-catalog/src/data.json (שם, תת-כותרת, גדלים ומחירים).
       // תמונות: עותקים דחוסים של צילומי הסטודיו שלנו, studio-v3/<slug>/01-main.jpg, בתיקייה catalog-photos/.
       const CATALOG = [
@@ -136,7 +122,6 @@
       CATALOG.forEach(function (b) { b.sizes.forEach(function (s) { qty[key(b, s)] = 0; }); });
 
       document.getElementById("date").value = H.todayISO();
-      H.bindWho(function () { return who; }, function (v) { who = v; });
 
       function renderNames() {
         const box = document.getElementById("bouquet-list");
@@ -299,7 +284,7 @@
 
       // ---- saving through the live v1 script (legacy row in "דיווחים") ----
       function buildNotes() {
-        const lines = ["[" + MARKER + "]", "תאריך: " + document.getElementById("date").value, "מי מילאה: " + who];
+        const lines = ["[" + MARKER + "]", "תאריך: " + document.getElementById("date").value];
         CATALOG.forEach(function (b) {
           b.sizes.forEach(function (s) { lines.push(key(b, s) + ": " + (qty[key(b, s)] || 0)); });
         });
@@ -308,8 +293,6 @@
         lines.push("בהתאמה אישית: " + filled.length + (filled.length ? " · " + filled.map(function (r) { return "₪" + H.money(priceNum(r.price)); }).join(", ") : "") +
           (filled.length ? " · סה״כ ₪" + H.money(customTotal()) : ""));
         lines.push("סה״כ זרים: " + (catalogTotal() + filled.length));
-        const notes = document.getElementById("notes").value.trim();
-        if (notes) lines.push("הערות: " + notes.replace(/\s*\n\s*/g, " "));
         return lines.join("\n");
       }
       function legacyPayload() {
@@ -328,7 +311,7 @@
         };
       }
       function summaryLines() {
-        const out = [["תאריך", document.getElementById("date").value], ["מי מילאה", who]];
+        const out = [["תאריך", document.getElementById("date").value]];
         CATALOG.forEach(function (b) {
           b.sizes.forEach(function (s) {
             const v = qty[key(b, s)] || 0;
@@ -339,13 +322,10 @@
         filled.forEach(function (r, i) { out.push(["בהתאמה אישית " + (i + 1), "₪" + H.money(priceNum(r.price))]); });
         if (filled.length) out.push(["סה״כ בהתאמה אישית", filled.length + " זרים · ₪" + H.money(customTotal())]);
         out.push(["סה״כ זרים", String(catalogTotal() + filled.length)]);
-        const notes = document.getElementById("notes").value.trim();
-        if (notes) out.push(["הערות", notes]);
         return out;
       }
 
       document.getElementById("submit").addEventListener("click", function () {
-        if (!who) return H.showError("צריך לבחור מי ממלאת.");
         if (catalogTotal() + customFilled().length === 0) return H.showError("צריך למלא כמות לפחות לזר אחד.");
         if (custom.some(function (r) { return priceNum(r.price) === 0; })) return H.showError("יש שורה של זר בהתאמה אישית בלי מחיר. צריך למלא מחיר או להסיר את השורה.");
         H.hideError();
