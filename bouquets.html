@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>דוח זרים שהוכנו היום | משתלת חבצלת</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f5d3a'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -32,6 +33,17 @@
     .thumb-btn { flex: 0 0 auto; width: 46px; height: 58px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #f3ece3; cursor: zoom-in; }
     .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .thumb-btn.placeholder { background: #ece7de; cursor: default; }
+    .thumb-btn.brand-mark {
+      cursor: default;
+      background: #f6f1e8;
+      border-color: #c5d5c8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .thumb-btn.brand-mark:disabled { opacity: 1; }
+    .thumb-btn.brand-mark svg { width: 40px; height: 40px; display: block; }
+    .bq-size.is-variable .sl { white-space: normal; text-align: center; width: 100%; }
     .lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(20, 16, 12, 0.88); display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
     .lightbox.open { display: flex; }
     .lightbox img { max-width: 100%; max-height: 78vh; border-radius: 12px; background: #fff; }
@@ -72,6 +84,7 @@
     .bq-big .bq-sizes { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; }
     .bq-big .bq-size { flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; }
     .bq-big .bq-size .lbl-col { display: flex; flex-direction: column; align-items: center; width: 52px; line-height: 1.1; }
+    .bq-big .bq-size.is-variable .lbl-col { width: 58px; }
     .bq-big .qstep button { width: 44px; height: 44px; font-size: 32px; }
     .bq-big .qstep .qv { min-width: 30px; }
     .bq-big .qstep .qv.on { padding: 2px 0; }
@@ -137,7 +150,9 @@
         { num: 14, name: "זר מיקס צבעוני", sub: "פרחי העונה בשלל צבעים", sizes: [{ l: "רגיל", p: 160 }, { l: "גדול", p: 240 }], thumb: "catalog-photos/14-mix-thumb.jpg", full: "catalog-photos/14-mix-full.jpg" },
         { num: 15, name: "זר ליליות ורודות", sub: "ליליות", sizes: [{ l: "רגיל", p: 160 }, { l: "גדול", p: 250 }], thumb: "catalog-photos/15-lilies-pink-thumb.jpg", full: "catalog-photos/15-lilies-pink-full.jpg" },
         { num: 16, name: "סידור פסטל", sub: "סידור פרחי פסטל", sizes: [{ l: "גודל אחד", p: 300 }], thumb: "catalog-photos/16-pastel-thumb.jpg", full: "catalog-photos/16-pastel-full.jpg" },
-        { num: 17, name: "סידור אדום לבן", sub: "סידור אדום לבן", sizes: [{ l: "גודל אחד", p: 300 }], thumb: "catalog-photos/17-basket-red-white-thumb.jpg", full: "catalog-photos/17-basket-red-white-full.jpg" }
+        { num: 17, name: "סידור אדום לבן", sub: "סידור אדום לבן", sizes: [{ l: "גודל אחד", p: 300 }], thumb: "catalog-photos/17-basket-red-white-thumb.jpg", full: "catalog-photos/17-basket-red-white-full.jpg" },
+        // פריט HYP קיים: "זר פרחים CUSTOM MADE", מק"ט 913000545. אין צילום ייעודי במאגר.
+        { num: 18, name: "זר קוסטום מייד", sku: "913000545", sizes: [{ l: "מחיר משתנה", variable: true }], brandMark: true }
       ];
 
       const qty = {};      // "name – size" -> count
@@ -192,6 +207,43 @@
         return box;
       }
 
+      // ריבוע מיתוג כשאין צילום: ירוק החבצלת על רקע נייר, בלי בקשת תמונה שיכולה להישבר.
+      function brandMarkIcon() {
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 48 48");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        const tile = document.createElementNS(NS, "rect");
+        tile.setAttribute("x", "2");
+        tile.setAttribute("y", "2");
+        tile.setAttribute("width", "44");
+        tile.setAttribute("height", "44");
+        tile.setAttribute("rx", "8");
+        tile.setAttribute("fill", "#2f5d3a");
+        svg.appendChild(tile);
+        const flower = document.createElementNS(NS, "g");
+        flower.setAttribute("fill", "#fffdf8");
+        flower.setAttribute("transform", "translate(24 24)");
+        [0, 60, 120, 180, 240, 300].forEach(function (deg) {
+          const petal = document.createElementNS(NS, "ellipse");
+          petal.setAttribute("cx", "0");
+          petal.setAttribute("cy", "-6.4");
+          petal.setAttribute("rx", "2.7");
+          petal.setAttribute("ry", "7");
+          petal.setAttribute("transform", "rotate(" + deg + ")");
+          flower.appendChild(petal);
+        });
+        const heart = document.createElementNS(NS, "circle");
+        heart.setAttribute("cx", "0");
+        heart.setAttribute("cy", "0");
+        heart.setAttribute("r", "2.6");
+        heart.setAttribute("fill", "#d7e6d8");
+        flower.appendChild(heart);
+        svg.appendChild(flower);
+        return svg;
+      }
+
       function renderNames() {
         const box = document.getElementById("bouquet-list");
         box.innerHTML = "";
@@ -199,12 +251,13 @@
           const item = document.createElement("div");
           item.className = "bq-item";
           item.setAttribute("data-num", String(b.num));
+          if (b.sku) item.setAttribute("data-sku", b.sku);
 
           const head = document.createElement("div");
           head.className = "bq-head";
           const tb = document.createElement("button");
           tb.type = "button";
-          tb.className = "thumb-btn" + (b.thumb ? "" : " placeholder");
+          tb.className = "thumb-btn";
           if (b.thumb) {
             tb.setAttribute("aria-label", "הצגת תמונה של " + b.name);
             const im = document.createElement("img");
@@ -213,7 +266,13 @@
             im.loading = "lazy";
             tb.appendChild(im);
             tb.addEventListener("click", function () { openLightbox(b); });
+          } else if (b.brandMark) {
+            tb.classList.add("brand-mark");
+            tb.disabled = true;
+            tb.setAttribute("aria-label", b.name + ", מחיר משתנה, ללא תמונה");
+            tb.appendChild(brandMarkIcon());
           } else {
+            tb.classList.add("placeholder");
             tb.disabled = true;
             tb.setAttribute("aria-label", "אין עדיין תמונה ל" + b.name);
           }
@@ -237,7 +296,7 @@
           sizes.className = "bq-sizes";
           b.sizes.forEach(function (s) {
             const cell = document.createElement("div");
-            cell.className = "bq-size";
+            cell.className = "bq-size" + (s.variable ? " is-variable" : "");
             cell.setAttribute("data-name", b.name);
             cell.setAttribute("data-size", s.l);
             const lbl = document.createElement("div");
@@ -245,11 +304,13 @@
             const sl = document.createElement("div");
             sl.className = "sl";
             sl.textContent = s.l;
-            const sp = document.createElement("div");
-            sp.className = "sp";
-            sp.textContent = "₪" + s.p;
             lbl.appendChild(sl);
-            lbl.appendChild(sp);
+            if (!s.variable) {
+              const sp = document.createElement("div");
+              sp.className = "sp";
+              sp.textContent = "₪" + s.p;
+              lbl.appendChild(sp);
+            }
             cell.appendChild(lbl);
             cell.appendChild(makeQtyStepper(key(b, s), "כמות " + b.name + " " + s.l));
             sizes.appendChild(cell);
@@ -281,6 +342,9 @@
       }
 
       // ---- saving through the live v1 script (legacy row in "דיווחים") ----
+      // הפריסה החיה (doGet: service "zer-ishi-demo") לא קוראת שדה form.
+      // היא שומרת notes כמחרוזת בעמודה הקבועה. שורת הקוסטום מייד נכתבת
+      // באותו מבנה של שאר הקטלוג: "שם – גודל: כמות". הסכומים המספריים נשארים 0.
       function buildNotes() {
         const lines = ["[" + MARKER + "]", "תאריך: " + today];
         CATALOG.forEach(function (b) {
