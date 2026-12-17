@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f5d3a'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <style>
     .wrap { padding-bottom: calc(150px + var(--safe-bottom)); }
@@ -72,6 +73,22 @@
     .bq-big .bq-sizes { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; }
     .bq-big .bq-size { flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; }
     .bq-big .bq-size .lbl-col { display: flex; flex-direction: column; align-items: center; width: 52px; line-height: 1.1; }
+    /* מחיר משתנה: אותו גודל אות כמו תוויות הגודל, בלי ₪ מדומה, בלי לשבור את יישור הבורר */
+    .bq-big .bq-size.is-variable .lbl-col { width: 52px; }
+    .bq-big .bq-size.is-variable .sl { white-space: normal; text-align: center; line-height: 1.15; }
+    .bq-big .thumb-btn.mark {
+      width: 46px;
+      height: 46px;
+      border: 1px solid #244830;
+      border-radius: 8px;
+      background: linear-gradient(160deg, #3f7a52 0%, #2f5d3a 58%, #244830 100%);
+      box-shadow: inset 0 0 0 1.5px rgba(255, 253, 248, 0.45);
+      cursor: default;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+    .bq-big .thumb-btn.mark .thumb-mark { width: 32px; height: 32px; display: block; }
     .bq-big .qstep button { width: 44px; height: 44px; font-size: 32px; }
     .bq-big .qstep .qv { min-width: 30px; }
     .bq-big .qstep .qv.on { padding: 2px 0; }
@@ -137,7 +154,10 @@
         { num: 14, name: "זר מיקס צבעוני", sub: "פרחי העונה בשלל צבעים", sizes: [{ l: "רגיל", p: 160 }, { l: "גדול", p: 240 }], thumb: "catalog-photos/14-mix-thumb.jpg", full: "catalog-photos/14-mix-full.jpg" },
         { num: 15, name: "זר ליליות ורודות", sub: "ליליות", sizes: [{ l: "רגיל", p: 160 }, { l: "גדול", p: 250 }], thumb: "catalog-photos/15-lilies-pink-thumb.jpg", full: "catalog-photos/15-lilies-pink-full.jpg" },
         { num: 16, name: "סידור פסטל", sub: "סידור פרחי פסטל", sizes: [{ l: "גודל אחד", p: 300 }], thumb: "catalog-photos/16-pastel-thumb.jpg", full: "catalog-photos/16-pastel-full.jpg" },
-        { num: 17, name: "סידור אדום לבן", sub: "סידור אדום לבן", sizes: [{ l: "גודל אחד", p: 300 }], thumb: "catalog-photos/17-basket-red-white-thumb.jpg", full: "catalog-photos/17-basket-red-white-full.jpg" }
+        { num: 17, name: "סידור אדום לבן", sub: "סידור אדום לבן", sizes: [{ l: "גודל אחד", p: 300 }], thumb: "catalog-photos/17-basket-red-white-thumb.jpg", full: "catalog-photos/17-basket-red-white-full.jpg" },
+        // פריט HYP קיים: "זר פרחים CUSTOM MADE", מק"ט 913000545. אין לו תמונה במאגר ולא מחיר קבוע.
+        // נשלח כמו שאר השורות, כשורת טקסט בתוך notes של הפריסה החיה v1 — בלי שדה form ובלי פריסה מחדש.
+        { num: 18, name: "זר קוסטום מייד", sku: "913000545", mark: true, sizes: [{ l: "מחיר משתנה", variable: true }] }
       ];
 
       const qty = {};      // "name – size" -> count
@@ -192,6 +212,28 @@
         return box;
       }
 
+      // ריבוע מיתוג במקום תמונה: ירוק החבצלת של הטפסים, קרם הנייר, ונקודת השזיף של הלוגו.
+      function brandMark() {
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("class", "thumb-mark");
+        svg.setAttribute("viewBox", "0 0 48 48");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        function add(tag, attrs) {
+          const n = document.createElementNS(NS, tag);
+          Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+          svg.appendChild(n);
+        }
+        // שישה עלי כותרת עגולים — פרח, לא סימן פלוס
+        [[24, 10.5], [35.6, 17.2], [35.6, 30.8], [24, 37.5], [12.4, 30.8], [12.4, 17.2]].forEach(function (p) {
+          add("circle", { cx: String(p[0]), cy: String(p[1]), r: "6.5", fill: "#fffdf8" });
+        });
+        add("circle", { cx: "24", cy: "24", r: "5.4", fill: "#f3eee4" });
+        add("circle", { cx: "24", cy: "24", r: "2.5", fill: "#6E4B5D" });
+        return svg;
+      }
+
       function renderNames() {
         const box = document.getElementById("bouquet-list");
         box.innerHTML = "";
@@ -199,13 +241,18 @@
           const item = document.createElement("div");
           item.className = "bq-item";
           item.setAttribute("data-num", String(b.num));
+          if (b.sku) item.setAttribute("data-sku", b.sku);
 
           const head = document.createElement("div");
           head.className = "bq-head";
-          const tb = document.createElement("button");
-          tb.type = "button";
-          tb.className = "thumb-btn" + (b.thumb ? "" : " placeholder");
-          if (b.thumb) {
+          const tb = document.createElement(b.mark ? "div" : "button");
+          if (!b.mark) tb.type = "button";
+          tb.className = "thumb-btn" + (b.mark ? " mark" : (b.thumb ? "" : " placeholder"));
+          if (b.mark) {
+            tb.setAttribute("role", "img");
+            tb.setAttribute("aria-label", b.name);
+            tb.appendChild(brandMark());
+          } else if (b.thumb) {
             tb.setAttribute("aria-label", "הצגת תמונה של " + b.name);
             const im = document.createElement("img");
             im.src = b.thumb;
@@ -237,7 +284,7 @@
           sizes.className = "bq-sizes";
           b.sizes.forEach(function (s) {
             const cell = document.createElement("div");
-            cell.className = "bq-size";
+            cell.className = "bq-size" + (s.variable ? " is-variable" : "");
             cell.setAttribute("data-name", b.name);
             cell.setAttribute("data-size", s.l);
             const lbl = document.createElement("div");
@@ -245,11 +292,13 @@
             const sl = document.createElement("div");
             sl.className = "sl";
             sl.textContent = s.l;
-            const sp = document.createElement("div");
-            sp.className = "sp";
-            sp.textContent = "₪" + s.p;
             lbl.appendChild(sl);
-            lbl.appendChild(sp);
+            if (!s.variable) {
+              const sp = document.createElement("div");
+              sp.className = "sp";
+              sp.textContent = "₪" + s.p;
+              lbl.appendChild(sp);
+            }
             cell.appendChild(lbl);
             cell.appendChild(makeQtyStepper(key(b, s), "כמות " + b.name + " " + s.l));
             sizes.appendChild(cell);
